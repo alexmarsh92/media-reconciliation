@@ -1,9 +1,11 @@
-# AI Media Reconciliation (prototype)
+# AI Media Reconciliation
 
 Check that what you **bought** (insertion orders / media plans), what was **delivered** (Meta, Google Ads,
 DSP and publisher reports) and what you're **billed** (vendor invoice PDFs) agree. Find the money that doesn't.
 
 > Synthetic data only. No real client data is used or included.
+
+![Streamlit demo on a synthetic month: headline dollars at risk and the exceptions table](docs/img/demo.png)
 
 ## The problem
 Mid-size agencies and advertisers reconcile media every month by hand: open the IO, the invoice PDF and the
@@ -125,3 +127,7 @@ media_recon/
 app.py             Streamlit demo
 tests/             pytest
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).

@@ -18,7 +18,7 @@ import traceback
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 os.chdir(ROOT)
 
@@ -54,7 +54,7 @@ def evaluate_adversarial() -> dict:  # checkpoint: sealed held-out v2
     m["error_precision"] = m["flag_precision"]
     return m
 
-AR = ROOT / "autoresearch"
+AR = ROOT / "tools" / "autoresearch"
 RESULTS = AR / "results.tsv"
 LOG = AR / "run.log"
 LIVE_BEST = AR / "live_best.json"

@@ -44,7 +44,7 @@ def test_hungarian_beats_greedy():
 def test_sealed_holdout_hash_intact_and_not_read_by_loop():
     from media_recon.eval.sealed_eval import ROOT, tree_hash
     assert tree_hash(ROOT) == (ROOT / "SHA256").read_text().split()[0]
-    loop = Path(__file__).resolve().parents[1].joinpath("autoresearch", "loop.py").read_text()
+    loop = Path(__file__).resolve().parents[1].joinpath("tools", "autoresearch", "loop.py").read_text()
     # sealed set is only used through the checkpoint function, never in selection/gate
     assert loop.count("evaluate_sealed()") == 1
     ea = Path(__file__).resolve().parents[1].joinpath("tools", "error_analysis.py").read_text()

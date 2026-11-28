@@ -17,4 +17,4 @@ Pitfalls 1 and 3 were already fixed structurally by PR #4 (validation gate, rede
 ## Changes
 1. **PR (this):** `guardrails.json` + `tests/test_guardrails.py`: per-file sealed hashes for all 74 sealed files, a sealed-reader allowlist (pitfall 2: new tuning code that touches `sealed_holdout` fails CI and is pointed at `evaluate_sealed()`), runtime-artifact guard (pitfall 5). CI runs pytest. Test/CI only; no code under `media_recon/` changes, so the jump run and the Oct 22 demo are unaffected.
 2. **Next (after 21:13 UTC jump run):** move vendor alias tables behind one typed `VendorRegistry` so loops can't add per-vendor aliases outside the cap (pitfall 2 at the type level); add `ruff` with unused-symbol rules to CI (pitfall 4).
-3. Prose: `AGENTS.md` rule table. Verification: `.cursor/skills/verify-media-reconciliation/SKILL.md`.
+3. Prose: `docs/agents/AGENTS.md` rule table. Verification: `docs/agents/verify-skill.md`.

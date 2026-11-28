@@ -26,4 +26,4 @@ AI media reconciliation (IOs vs invoices vs delivery reports). Synthetic data on
 | Overnight autoresearch (hard DEV) best exp 335 | Open — [PR #3](https://github.com/alexmarsh92/media-reconciliation/pull/3); DEV 0.836→0.922, held-out flat 0.689 |
 
 ## Agent-friendly guardrails (2026-10-16)
-- `guardrails.json` + `tests/test_guardrails.py` lock sealed sets, restrict sealed readers, block tracked loop state; CI runs pytest. Plan: `agent-friendly-plan.md`. Verify: `.cursor/skills/verify-*/SKILL.md`. Rules: `AGENTS.md`.
+- `guardrails.json` + `tests/test_guardrails.py` lock sealed sets, restrict sealed readers, block tracked loop state; CI runs pytest. Plan: `docs/agents/agent-friendly-plan.md`. Verify: `docs/agents/verify-skill.md`. Rules: `AGENTS.md`.
