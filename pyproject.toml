@@ -5,7 +5,10 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "media-recon"
 version = "0.1.0"
-description = "AI media reconciliation prototype: IOs vs invoices vs delivery reports (synthetic data)"
+description = "AI media reconciliation: match IOs, invoices and delivery reports, and flag exceptions (synthetic data)"
+license = "MIT"
+license-files = ["LICENSE"]
+readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
   "pandas==3.0.6",

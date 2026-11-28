@@ -37,7 +37,7 @@ reliably), but now also tunes the grouped knobs: `enable_grouped`, `group_min_sc
 
 ## 2026-10-16 restart #3 — overfit fix + validation gate
 Exp 47 (`min_score 0.3833->0.3231`) overfit: DEV up, held-out 0.6892 -> 0.6543, never recovered.
-Reset to the pre-exp-47 tunables (`autoresearch/pre_exp47_tunables.json`, = exp 9 state).
+Reset to the pre-exp-47 tunables (`tools/autoresearch/history/pre_exp47_tunables.json`, = exp 9 state).
 Prior run archived as `*_hardv2_grouped_overfit_exp47*.bak` (see ARCHIVE_NOTE.md).
 
 Three splits now:
@@ -62,12 +62,12 @@ abbreviation expansions. Validation vendors share no aliases with DEV, so only g
 3. Score held-out adversarial at **checkpoints only** (every N kept improvements or every K experiments).
 4. Free compute only. No paid APIs. No network model calls.
 5. If DEV improves AND validation does not drop → keep. Else → revert tunables.json to previous best.
-6. Log every experiment to `autoresearch/results.tsv`.
-7. On each new best DEV score, update `autoresearch/live_best.json` and append
-   `autoresearch/live_updates.log` (for the live monitor).
+6. Log every experiment to `tools/autoresearch/results.tsv`.
+7. On each new best DEV score, update `tools/autoresearch/live_best.json` and append
+   `tools/autoresearch/live_updates.log` (for the live monitor).
 8. If a checkpoint shows DEV↑ but held-out↓ vs previous checkpoint → write
-   `autoresearch/ALERT_OVERFIT`.
-9. On stall/crash → write `autoresearch/ALERT_STALL`.
+   `tools/autoresearch/ALERT_OVERFIT`.
+9. On stall/crash → write `tools/autoresearch/ALERT_STALL`.
 10. Do not merge PRs. Do not force-push.
 
 ## Search strategy

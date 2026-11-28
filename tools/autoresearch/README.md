@@ -5,8 +5,8 @@ See `program.md` for objective and rules.
 ## Start
 ```bash
 # from repo root, after commit
-setsid nohup .venv/bin/python -u autoresearch/loop.py >> autoresearch/run.log 2>&1 &
-echo $! > autoresearch/PID
+setsid nohup .venv/bin/python -u tools/autoresearch/loop.py >> tools/autoresearch/run.log 2>&1 &
+echo $! > tools/autoresearch/PID
 ```
 
 ## Monitor
@@ -17,7 +17,7 @@ echo $! > autoresearch/PID
 
 ## Fixed DEV eval (one float)
 ```bash
-./autoresearch/eval_dev.sh
+./tools/autoresearch/eval_dev.sh
 # or: python -m media_recon.eval.composite
 ```
 

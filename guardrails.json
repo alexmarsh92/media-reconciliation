@@ -7,7 +7,7 @@
  "sealed_readers": [
   "media_recon/eval/sealed_eval.py",
   "media_recon/generate/sealed.py",
-  "autoresearch/loop.py",
+  "tools/autoresearch/loop.py",
   "tests/test_jump.py"
  ],
  "sealed_files": {
@@ -97,6 +97,6 @@
   "*/__pycache__/*"
  ],
  "runtime_baseline": [
-  "autoresearch/nohup.out"
+  "tools/autoresearch/history/nohup.out"
  ]
 }

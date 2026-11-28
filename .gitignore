@@ -5,10 +5,10 @@ data/output/
 .pytest_cache/
 
 # autoresearch runtime
-autoresearch/run.log
-autoresearch/PID
-autoresearch/ALERT_STALL
-autoresearch/ALERT_OVERFIT
+tools/autoresearch/run.log
+tools/autoresearch/PID
+tools/autoresearch/ALERT_STALL
+tools/autoresearch/ALERT_OVERFIT
 data/adversarial/out/
 data/synthetic/out/
 data/sealed_holdout/*/out/
