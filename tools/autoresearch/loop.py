@@ -189,7 +189,7 @@ def mutate(cfg: dict, rng: random.Random) -> tuple[dict, str]:
         jitter("group_min_score_factor", 0.5, 1.0, 0.2)
         if rng.random() < 0.5:
             jitter("group_date_window_days", 0, 90, 0.2)
-            c["group_date_window_days"] = int(round(c["group_date_window_days"]))
+            c["group_date_window_days"] = round(c["group_date_window_days"])
         if rng.random() < 0.5:
             jitter("merge_part_min_score", 0.15, 0.7, 0.2)
         if rng.random() < 0.1:
@@ -201,7 +201,7 @@ def mutate(cfg: dict, rng: random.Random) -> tuple[dict, str]:
             jitter("alloc_abs_tol", 0.0, 25.0, 0.2)
         if rng.random() < 0.3:
             jitter("date_tol_days", 0, 10, 0.3)
-            c["date_tol_days"] = int(round(c["date_tol_days"]))
+            c["date_tol_days"] = round(c["date_tol_days"])
     if kind in ("expand_add", "multi") and rng.random() < 0.8:
         k, v = rng.choice(list(EXPAND_CANDIDATES.items()))
         c.setdefault("expand", {})[k] = v
@@ -452,7 +452,6 @@ def main() -> None:
                 record_live_best(best_seq, exp_id, change, old, dev["composite"], heldout_val)
             else:
                 save_tunables(best_cfg)  # revert
-                kept_since_ckpt = kept_since_ckpt  # unchanged
 
             append_result({
                 "exp_id": exp_id, "timestamp": now_iso(), "kept": improved,
