@@ -323,7 +323,6 @@ def match(records: list[LineItem]) -> tuple[list[Match], dict[str, str]]:
 
 
 def _match_1to1(records: list[LineItem]) -> tuple[list[Match], dict[str, str]]:
-    """Returns one Match per IO line, plus record_id -> io_id for every matched record."""
     by_src = {s: [r for r in records if r.source == s] for s in ("io", "invoice", "delivery")}
     cite = {r.record_id: r.citation for r in records}
     inv = assign(by_src["invoice"], by_src["io"])

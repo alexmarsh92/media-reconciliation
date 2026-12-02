@@ -17,6 +17,7 @@ import json
 import random
 from datetime import date, timedelta
 from pathlib import Path
+from typing import NamedTuple
 
 from openpyxl import Workbook
 from reportlab.lib.pagesizes import letter
@@ -25,29 +26,37 @@ from reportlab.pdfgen import canvas
 from ..schema import LineItem
 
 # Intentionally different vendor set + alias surface from synth.VENDORS
+class Vendor(NamedTuple):
+    canonical_io_name: str
+    alias_variants: list[str]
+    fmt: str
+    campaign: str
+    rate_type: str
+    placements: list[str]
+
+
 VENDORS = [
-    # canonical_io_name, alias_variants (invoice/delivery), fmt, campaign, rate_type, placements
-    ("Meta Platforms", ["Facebook Ads", "Meta Platforms, Inc.", "FB Ads", "Meta"],
-     "meta_messy", "Autumn Push 2026", "CPM",
-     ["Feed Prospecting Mobile", "Stories Retargeting", "Reels Prospecting Video",
-      "Audience Network Display"]),
-    ("Google Ads", ["Google Ads LLC", "AdWords", "Google"],
-     "google_eu", "Brand Defense Always-On", "CPC",
-     ["Brand Search Exact", "Nonbrand Search Broad", "Shopping Smart Campaign",
-      "YouTube Bumper 6s"]),
-    ("The Trade Desk", ["TTD", "TheTradeDesk", "Trade Desk"],
-     "dsp_pipe", "Holiday Awareness Burst", "CPM",
-     ["Open Market Display Desktop", "CTV Premium Video", "Native Contextual Mobile",
-      "Private Marketplace Video"]),
-    ("Amazon Advertising", ["Amazon DSP", "Amazon Ads", "AMS"],
-     "dsp_tab", "Holiday Awareness Burst", "CPM",
-     ["Sponsored Display Retargeting", "Fire TV Video", "Twitch Prerolls Video"]),
-    ("Hulu Ad Manager", ["Hulu", "Disney Hulu Ads"],
-     "pub_alt", "Autumn Push 2026", "CPM",
-     ["Pause Ad Premium", "Binge Ad Prime Time", "Standard Midroll Video"]),
-    ("Spotify Advertising", ["Spotify Ads", "Spotify"],
-     "pub_ocr", "Brand Defense Always-On", "CPM",
-     ["Audio Everywhere", "Podcast Host Read", "Video Takeover Mobile"]),
+    Vendor("Meta Platforms", ["Facebook Ads", "Meta Platforms, Inc.", "FB Ads", "Meta"],
+           "meta_messy", "Autumn Push 2026", "CPM",
+           ["Feed Prospecting Mobile", "Stories Retargeting", "Reels Prospecting Video",
+            "Audience Network Display"]),
+    Vendor("Google Ads", ["Google Ads LLC", "AdWords", "Google"],
+           "google_eu", "Brand Defense Always-On", "CPC",
+           ["Brand Search Exact", "Nonbrand Search Broad", "Shopping Smart Campaign",
+            "YouTube Bumper 6s"]),
+    Vendor("The Trade Desk", ["TTD", "TheTradeDesk", "Trade Desk"],
+           "dsp_pipe", "Holiday Awareness Burst", "CPM",
+           ["Open Market Display Desktop", "CTV Premium Video", "Native Contextual Mobile",
+            "Private Marketplace Video"]),
+    Vendor("Amazon Advertising", ["Amazon DSP", "Amazon Ads", "AMS"],
+           "dsp_tab", "Holiday Awareness Burst", "CPM",
+           ["Sponsored Display Retargeting", "Fire TV Video", "Twitch Prerolls Video"]),
+    Vendor("Hulu Ad Manager", ["Hulu", "Disney Hulu Ads"],
+           "pub_alt", "Autumn Push 2026", "CPM",
+           ["Pause Ad Premium", "Binge Ad Prime Time", "Standard Midroll Video"]),
+    Vendor("Spotify Advertising", ["Spotify Ads", "Spotify"],
+           "pub_ocr", "Brand Defense Always-On", "CPM",
+           ["Audio Everywhere", "Podcast Host Read", "Video Takeover Mobile"]),
 ]
 
 ABBREV = {
@@ -96,7 +105,7 @@ def typo_vendor(name: str, rng: random.Random) -> str:
     chars = list(name)
     i = rng.randrange(1, len(chars) - 1)
     if rng.random() < 0.5:
-        chars[i] = ""  # drop
+        chars[i] = ""
     else:
         chars[i], chars[i - 1] = chars[i - 1], chars[i]
     return "".join(chars)
@@ -133,7 +142,7 @@ def generate(out: Path, seed: int = 909091) -> dict:
 
     lines = []
     for vi, (canon, aliases, fmt, campaign, rtype, placements) in enumerate(VENDORS):
-        io_no = f"IO/2026/{200 + vi}"  # different numbering style
+        io_no = f"IO/2026/{200 + vi}"
         flight = period_a if vi % 2 == 0 else period_b
         for p in placements:
             start = flight[0] + timedelta(days=rng.choice([0, 0, 3, 7]))
@@ -149,7 +158,6 @@ def generate(out: Path, seed: int = 909091) -> dict:
                 flight=flight, error=None, tags=[],
             ))
 
-    # Plant adversarial error tags (different mix than synth.PLANT)
     n = len(lines)
     plant_plan = [
         ("overbilling", 4), ("underdelivery", 4), ("rate_mismatch", 3),
@@ -179,13 +187,11 @@ def generate(out: Path, seed: int = 909091) -> dict:
     for ln in lines:
         by_vendor.setdefault(ln["vendor"], []).append(ln)
 
-    # --- IO plans with alternate column headers (unseen layouts) ---
     for vendor, vlines in by_vendor.items():
         fname = f"media_plan_{slug(vendor)}.xlsx"
         wb = Workbook()
         ws = wb.active
         ws.title = "Insertion Order"
-        # Unseen header names vs synth ("Line Item Description", "Buy Type", ...)
         ws.append(["IO #", "Publisher", "Advertiser", "Campaign Name", "Line Item Description",
                    "Start", "End", "Buy Type", "Unit Price", "Qty", "Net Cost", "Curr"])
         for i, ln in enumerate(vlines, start=2):
@@ -199,19 +205,16 @@ def generate(out: Path, seed: int = 909091) -> dict:
                                     ln["units"], ln["amount"], citation=f"{fname} 'Insertion Order'!R{i}"))
         wb.save(out / "io" / fname)
 
-    # Need extract_io to understand these headers — patch aliases via a companion
-    # adversarial extract helper registered in extract_dir when folder has marker.
     (out / "ADVERSARIAL").write_text(
         "held-out adversarial set; do not use for selection\n"
         f"seed={seed}\n"
     )
 
-    # Delivery truth
     for ln in lines:
         e = ln["error"]
         factor = rng.uniform(0.68, 0.82) if e == "underdelivery" else rng.uniform(0.97, 1.03)
         if "decoy_ok" in ln["tags"]:
-            factor = rng.uniform(0.995, 1.005)  # tiny variance
+            factor = rng.uniform(0.995, 1.005)
         ctr = rng.uniform(0.004, 0.02) if ln["rate_type"] == "CPM" else rng.uniform(0.02, 0.08)
         if ln["rate_type"] == "CPM":
             imps = round(ln["units"] * factor)
@@ -223,7 +226,7 @@ def generate(out: Path, seed: int = 909091) -> dict:
             billable = min(clicks, ln["units"])
         spend = cost(billable, ln["rate"], ln["rate_type"])
         if "decoy_ok" in ln["tags"]:
-            spend = round(spend + rng.choice([-0.02, -0.01, 0.01, 0.02]), 2)  # rounding decoy
+            spend = round(spend + rng.choice([-0.02, -0.01, 0.01, 0.02]), 2)
         ln.update(impressions=imps, clicks=clicks, billable=billable, spend=spend)
         if e and e not in ("split_invoice", "merged_invoice", "ocr_name", "rounding_decoy",
                            "partial_makegood"):
@@ -231,12 +234,11 @@ def generate(out: Path, seed: int = 909091) -> dict:
             if e == "rate_mismatch":
                 errors.append({"type": "overbilling", "key": ln["io_id"]})
         if e == "underdelivery":
-            pass  # already added
+            pass
         if e in ("overbilling", "underdelivery", "rate_mismatch", "missing_invoice",
                  "currency_mismatch", "date_mismatch"):
             pass
 
-    # Fix error planting for types we skipped above
     errors = []
     for ln in lines:
         e = ln["error"]
@@ -247,23 +249,19 @@ def generate(out: Path, seed: int = 909091) -> dict:
                 errors.append({"type": "overbilling", "key": ln["io_id"]})
         # rounding_decoy and decoy_ok intentionally plant NO gold error
 
-    # Partial makegoods
     makegoods = []
     for ln in [l for l in lines if l["error"] == "partial_makegood"]:
         mg = dict(ln, placement=f"AV Bonus {ln['placement']}", error="makegood",
                   impressions=round(ln["impressions"] * 0.05), clicks=round(ln["clicks"] * 0.05),
                   spend=0.0, io_id=None)
         makegoods.append(mg)
-        # still underdelivered on parent — ensure underdelivery gold if not already
         if not any(e["key"] == ln["io_id"] and e["type"] == "underdelivery" for e in errors):
-            # force shortfall on parent delivery
             ln["impressions"] = round(ln["units"] * 0.75)
             ln["billable"] = min(ln["impressions"], ln["units"])
             ln["spend"] = cost(ln["billable"], ln["rate"], ln["rate_type"])
             errors.append({"type": "underdelivery", "key": ln["io_id"]})
         errors.append({"type": "makegood", "key": "PENDING_MG"})  # filled after delivery write
 
-    # Delivery reports (unseen layouts)
     mg_error_slots = [e for e in errors if e["type"] == "makegood" and e["key"] == "PENDING_MG"]
     mg_i = 0
     for vendor, vlines in by_vendor.items():
@@ -278,7 +276,6 @@ def generate(out: Path, seed: int = 909091) -> dict:
             place = abbrev_name(ln["placement"], rng)
             if ln.get("error") == "ocr_name" or "ocr_name" in ln.get("tags", []):
                 place = ocr_noise(place, rng, 0.9)
-            # vendor alias on delivery
             vname = rng.choice(ln.get("aliases", [vendor]) + [vendor])
             if rng.random() < 0.25:
                 vname = typo_vendor(vname, rng)
@@ -296,15 +293,12 @@ def generate(out: Path, seed: int = 909091) -> dict:
                 else:
                     errors.append({"type": "makegood", "key": rid})
 
-    # Invoices: multiple per vendor, split/merge, currencies, date formats, OCR
     for vi, (vendor, vlines) in enumerate(by_vendor.items()):
-        # split into two invoices for vendors with enough lines
         mid = max(1, len(vlines) // 2)
         chunks = [vlines[:mid], vlines[mid:]] if len(vlines) >= 4 else [vlines]
         for ci, chunk in enumerate(chunks):
             fname = f"invoice_{slug(vendor)}_{ci + 1}.pdf"
             inv_rows = []
-            # merged_invoice: combine two lines into one invoice row
             skip = set()
             merge_pairs = [l for l in chunk if l["error"] == "merged_invoice"]
             for ln in chunk:
@@ -314,7 +308,6 @@ def generate(out: Path, seed: int = 909091) -> dict:
                 if e == "missing_invoice":
                     continue
                 if e == "merged_invoice" and len(merge_pairs) >= 1:
-                    # merge this with next non-error sibling if possible
                     partner = next((x for x in chunk if x is not ln and x["error"] != "missing_invoice"
                                     and x["io_id"] not in skip), None)
                     if partner:
@@ -329,7 +322,6 @@ def generate(out: Path, seed: int = 909091) -> dict:
                                              currency="USD", amount=round(amount, 2), split=False))
                         continue
                 if e == "split_invoice":
-                    # two invoice lines for one IO
                     for half, frac in enumerate((0.55, 0.45)):
                         units = round(ln["billable"] * frac)
                         rate = ln["rate"]
@@ -379,17 +371,14 @@ def generate(out: Path, seed: int = 909091) -> dict:
                                         citation=f"{fname} p1 {loc}"))
                 matches[rid] = primary["io_id"]
                 if len(r["lns"]) > 1:
-                    # secondary IO expected unmatched on invoice side — note in gold meta
                     errors.append({"type": "unmatched_expected_merge", "key": r["lns"][1]["io_id"],
                                    "note": "merged into sibling invoice line; soft gold"})
 
-    # Drop soft merge annotations from scored error set — keep only real planted types
     scored_errors = [e for e in errors if e["type"] in {
         "overbilling", "underdelivery", "rate_mismatch", "missing_invoice",
         "makegood", "currency_mismatch", "date_mismatch",
     } and e["key"] != "PENDING_MG"]
 
-    # Public-style layout fixtures (documentation only + extractable samples)
     _write_public_fixtures(out / "fixtures", rng)
 
     gold = {
@@ -415,7 +404,7 @@ def generate(out: Path, seed: int = 909091) -> dict:
 def _write_delivery(path: Path, fmt: str, vendor: str, rows: list, rng, date_style: str) -> list[str]:
     if fmt.startswith("pub"):
         if fmt == "pub_ocr":
-            header = "Campagn | Plcement | From | To | Impr. | Clcks | Cost USD"  # OCR-ish header
+            header = "Campagn | Plcement | From | To | Impr. | Clcks | Cost USD"
         else:
             header = "Campaign Name ; Placement Name ; Flight Start ; Flight End ; Impressions ; Clicks ; Media Cost"
         sep = " | " if fmt == "pub_ocr" else " ; "
@@ -456,7 +445,6 @@ def _write_delivery(path: Path, fmt: str, vendor: str, rows: list, rng, date_sty
                 w.writerow([r["campaign"], place, "USD", f"{r['impressions']:,}",
                             f"{r['clicks']:,}", f"{r['spend']:,.2f}"])
             return [f"R{i}" for i in range(4, len(rows) + 4)]
-        # dsp_pipe / dsp_tab
         w.writerow(["Advertiser", "Campaign", "Line", "Date Start", "Date End",
                     "Impressions", "Clicks", "Cost"])
         for r in rows:

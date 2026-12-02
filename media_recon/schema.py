@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 from datetime import date
+from typing import Literal
 
-# Fields compared in the extraction eval, per source.
 FIELDS = {
     "io": ["io_number", "vendor", "campaign", "placement", "start", "end",
            "rate_type", "rate", "units", "amount", "currency"],
@@ -30,7 +30,7 @@ class LineItem:
     end: date | None = None
     currency: str = "USD"
     io_number: str = ""
-    rate_type: str = ""          # CPM or CPC
+    rate_type: Literal["CPM", "CPC"] = ""
     rate: float | None = None
     units: float | None = None
     amount: float | None = None

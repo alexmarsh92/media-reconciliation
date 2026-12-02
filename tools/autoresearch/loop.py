@@ -1,10 +1,4 @@
 #!/usr/bin/env python3
-"""Karpathy-style overnight autoresearch over media_recon/tunables.json.
-
-Selection signal: DEV composite only.
-Held-out adversarial: checkpoints only (never to pick winners).
-Live monitor: live_best.json + live_updates.log on each new best.
-"""
 from __future__ import annotations
 
 import copy
@@ -29,27 +23,23 @@ from media_recon.eval.sealed_eval import evaluate_sealed
 from media_recon.tunables import load as load_tunables
 from media_recon.tunables import save as save_tunables
 
-# Restart #4 (jump plan) objective redesign:
-#   SELECT  = mean(DEV composite, VALIDATION composite)  -> keeps can't overfit one generator
-#   GATE    = old adversarial set (data/adversarial), demoted to a diagnostic: must not drop
-#   CHECK   = SEALED held-out v2 (data/sealed_holdout) scored at checkpoints only, never selects
 _run_dev_only = run_dev
 
 
-def run_dev(seeds=None, noise=None) -> dict:  # selection signal (name kept for minimal diff)
+def run_selection_signal(seeds=None, noise=None) -> dict:
     d, v = _run_dev_only(seeds=seeds), _run_val_split()
     out = {k: (d[k] + v[k]) / 2 for k in ("composite", "match_recall", "error_recall", "flag_precision")}
     out.update(dev_composite=d["composite"], val_composite=v["composite"], split="dev+val")
     return out
 
 
-def run_validation() -> dict:  # non-regression gate: diagnostic adversarial set
+def run_diagnostic_gate() -> dict:
     m = _eval_diag()
     return {"composite": m["composite"], "match_recall": m["match_recall"],
             "error_recall": m["error_recall"], "flag_precision": m["error_precision"], "split": "diag_adversarial"}
 
 
-def evaluate_adversarial() -> dict:  # checkpoint: sealed held-out v2
+def evaluate_sealed_checkpoint() -> dict:
     m = evaluate_sealed()
     m["error_precision"] = m["flag_precision"]
     return m
@@ -66,7 +56,6 @@ PID_FILE = AR / "PID"
 BEST_TUNABLES = AR / "best_tunables.json"
 BASELINE_TUNABLES = AR / "baseline_tunables.json"
 
-# Overnight window: default 8 hours from start (override with AUTORESEARCH_HOURS)
 HOURS = float(os.environ.get("AUTORESEARCH_HOURS", "8"))
 CHECKPOINT_EVERY_KEPT = int(os.environ.get("AUTORESEARCH_CKPT_KEPT", "3"))
 CHECKPOINT_EVERY_EXP = int(os.environ.get("AUTORESEARCH_CKPT_EXP", "15"))
@@ -75,13 +64,9 @@ from media_recon.generate.dev_hard import DEV_SEEDS
 
 DEV_NOISE = None  # unused; difficulty baked into dev_hard
 
-# Over-specificity guards (restart #3, after exp-47 overfit):
-# - at most MAX_VENDOR_ALIAS_ADDS vendor-specific alias entries may be added beyond the baseline table
-# - single-string changes (alias +/-) must clear a larger DEV gain to be kept
-# - vendor-alias proposals are sampled far less often than generic abbreviation expansions
-MAX_VENDOR_ALIAS_ADDS = int(os.environ.get("AUTORESEARCH_MAX_ALIAS_ADDS", "0"))  # resolver replaces per-vendor aliases
+MAX_VENDOR_ALIAS_ADDS = int(os.environ.get("AUTORESEARCH_MAX_ALIAS_ADDS", "0"))
 SPECIFIC_MIN_GAIN = float(os.environ.get("AUTORESEARCH_SPECIFIC_MIN_GAIN", "0.005"))
-VAL_TOL = float(os.environ.get("AUTORESEARCH_VAL_TOL", "1e-9"))  # validation must not drop
+VAL_TOL = float(os.environ.get("AUTORESEARCH_VAL_TOL", "1e-9"))
 BASE_ALIAS_KEYS: set[str] = set()
 VAL_STATE: dict = {}
 
@@ -161,7 +146,6 @@ def mutate(cfg: dict, rng: random.Random) -> tuple[dict, str]:
     def jitter(key, lo, hi, scale=0.05):
         old = float(c[key])
         new = min(hi, max(lo, old + rng.uniform(-scale, scale) * (hi - lo)))
-        # occasional jump
         if rng.random() < 0.15:
             new = rng.uniform(lo, hi)
         c[key] = round(new, 4)
@@ -208,7 +192,7 @@ def mutate(cfg: dict, rng: random.Random) -> tuple[dict, str]:
         parts.append(f"expand+{k}={v}")
     if kind == "expand_drop" and c.get("expand"):
         k = rng.choice(list(c["expand"].keys()))
-        if k not in ("mob", "dt", "prosp", "rtg"):  # keep core
+        if k not in ("mob", "dt", "prosp", "rtg"):
             c["expand"].pop(k, None)
             parts.append(f"expand-{k}")
     added = set(c.get("vendor_aliases", {})) - BASE_ALIAS_KEYS
@@ -217,7 +201,7 @@ def mutate(cfg: dict, rng: random.Random) -> tuple[dict, str]:
         k, v = rng.choice(list(VENDOR_CANDIDATES.items()))
         c.setdefault("vendor_aliases", {})[k] = v
         parts.append(f"alias+{k}")
-    if kind in ("vendor_add", "multi") and rng.random() < 0.6:  # resolver knobs (structural, general)
+    if kind in ("vendor_add", "multi") and rng.random() < 0.6:
         jitter("vendor_affinity_min", 0.3, 0.9, 0.2)
         if rng.random() < 0.5:
             jitter("vendor_vote_margin", 0.0, 0.4, 0.2)
@@ -328,7 +312,7 @@ def main() -> None:
     baseline_cfg = load_tunables()
     BASELINE_TUNABLES.write_text(json.dumps(baseline_cfg, indent=2) + "\n")
     try:
-        baseline = run_dev(seeds=DEV_SEEDS, noise=DEV_NOISE)
+        baseline = run_selection_signal(seeds=DEV_SEEDS, noise=DEV_NOISE)
     except Exception as e:
         write_stall(f"baseline eval failed: {e}\n{traceback.format_exc()}")
         raise
@@ -337,12 +321,12 @@ def main() -> None:
         f"FP={baseline['flag_precision']:.3f}")
 
     BASE_ALIAS_KEYS.update(baseline_cfg.get("vendor_aliases", {}).keys())
-    val_best = run_validation()
+    val_best = run_diagnostic_gate()
     VAL_STATE.update(baseline=val_best["composite"], best=val_best["composite"], rejected=0)
     log(f"BASELINE validation={val_best['composite']:.6f} MR={val_best['match_recall']:.3f} "
         f"ER={val_best['error_recall']:.3f} FP={val_best['flag_precision']:.3f}")
     try:
-        h0 = evaluate_adversarial()
+        h0 = evaluate_sealed_checkpoint()
         log(f"BASELINE heldout_checkpoint={h0['composite']:.6f}")
     except Exception as e:
         h0 = None
@@ -369,7 +353,6 @@ def main() -> None:
     try:
         while time.time() < end_ts and not stopping["flag"]:
             exp_id += 1
-            # stall detection between experiments
             if time.time() - last_progress > STALL_MINUTES * 60:
                 write_stall(f"No completed experiment for {STALL_MINUTES} minutes "
                             f"(last_progress={datetime.fromtimestamp(last_progress, timezone.utc).isoformat()})")
@@ -377,7 +360,7 @@ def main() -> None:
             proposal, change = mutate(best_cfg, rng)
             save_tunables(proposal)
             try:
-                dev = run_dev(seeds=DEV_SEEDS, noise=DEV_NOISE)
+                dev = run_selection_signal(seeds=DEV_SEEDS, noise=DEV_NOISE)
             except Exception as e:
                 log(f"exp {exp_id} EVAL ERROR: {e}")
                 save_tunables(best_cfg)
@@ -396,7 +379,7 @@ def main() -> None:
             val = None
             improved = False
             if dev_up:
-                val = run_validation()
+                val = run_diagnostic_gate()
                 improved = val["composite"] >= val_best["composite"] - VAL_TOL
                 if not improved:
                     VAL_STATE["rejected"] = VAL_STATE.get("rejected", 0) + 1
@@ -412,7 +395,7 @@ def main() -> None:
 
             if do_ckpt:
                 try:
-                    h = evaluate_adversarial()
+                    h = evaluate_sealed_checkpoint()
                     heldout_val = h["composite"]
                     entry = {
                         "exp_id": exp_id,
@@ -451,7 +434,7 @@ def main() -> None:
                 kept_changes.append(f"exp {exp_id}: {change} (dev {old:.4f}->{dev['composite']:.4f})")
                 record_live_best(best_seq, exp_id, change, old, dev["composite"], heldout_val)
             else:
-                save_tunables(best_cfg)  # revert
+                save_tunables(best_cfg)
 
             append_result({
                 "exp_id": exp_id, "timestamp": now_iso(), "kept": improved,
@@ -465,7 +448,6 @@ def main() -> None:
                 refresh_morning(baseline, best, best_change, heldout_hist, kept_changes, overfit_notes)
                 log(f"exp {exp_id} kept={improved} dev={dev['composite']:.6f} best={best['composite']:.6f} :: {change}")
 
-        # final
         save_tunables(best_cfg)
         refresh_morning(baseline, best, best_change, heldout_hist, kept_changes, overfit_notes)
         log(f"DONE experiments={exp_id} best={best['composite']:.6f} baseline={baseline['composite']:.6f}")
