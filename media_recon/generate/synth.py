@@ -18,6 +18,7 @@ from reportlab.pdfgen import canvas
 
 from ..schema import LineItem
 
+
 class Vendor(NamedTuple):
     vendor: str
     fmt: str
