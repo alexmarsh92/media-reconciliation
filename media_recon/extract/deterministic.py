@@ -97,7 +97,6 @@ def extract_invoice(path: Path) -> list[LineItem]:
             if label in aliases or any(label.startswith(a) for a in aliases):
                 head[key] = val
                 break
-        # Ref: INV / IO style
         if label == "ref" and "/" in val:
             parts = [x.strip() for x in val.split("/", 1)]
             head.setdefault("invoice", parts[0])
@@ -114,7 +113,6 @@ def extract_invoice(path: Path) -> list[LineItem]:
         if parts[0].lower() in skip_headers or parts[0].lower().startswith("description"):
             continue
         period = parts[1].replace(" to ", "-").replace(" – ", "-")
-        # split on last-ish hyphen between dates
         if "-" in period:
             left, right = period.split("-", 1)
             s, e = parse_date(left.strip()), parse_date(right.strip())
@@ -123,14 +121,12 @@ def extract_invoice(path: Path) -> list[LineItem]:
         vendor = head.get("vendor", "")
         campaign = head.get("campaign", "")
         io_no = head.get("io", "")
-        # strip trailing IO from Ref composites already handled
         out.append(LineItem(f"{path.name}#L{ln}", "invoice", vendor, campaign,
                             parts[0], s, e, parts[5], io_no, "", num(parts[3]),
                             num(parts[2]), num(parts[4]), citation=f"{path.name} p{page} L{ln}"))
     return out
 
 
-# header aliases across Meta / Google Ads / DSP exports
 ALIASES = {
     "campaign": ["campaign name", "campaign", "campagn"],
     "placement": ["ad set name", "ad set", "ad group", "placement", "placement name",
@@ -159,12 +155,11 @@ def extract_delivery(path: Path, vendor: str) -> list[LineItem]:
         header = [h.strip().lower() for h in hdr_line.split(sep)]
         preamble = [t for _, _, t in lines]
     else:
-        # sniff delimiter
         sample = path.read_text(errors="ignore").splitlines()[:5]
         delim = "	" if any("	" in s for s in sample) else ","
         with path.open(newline="") as f:
             raw = list(csv.reader(f, delimiter=delim))
-        hi = next(i for i, r in enumerate(raw) if len(r) > 3)  # skip report title lines
+        hi = next(i for i, r in enumerate(raw) if len(r) > 3)
         header = [h.strip().lower() for h in raw[hi]]
         table = [(f"R{i + 1}", f"R{i + 1}", r) for i, r in enumerate(raw[hi + 1:], start=hi + 1) if r]
         preamble = [" ".join(r) for r in raw[:hi]]

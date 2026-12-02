@@ -136,7 +136,6 @@ def generate(out: Path, seed: int = DEV_SEEDS[0]) -> dict:
     for ln in lines:
         by_v.setdefault(ln["vendor"], []).append(ln)
 
-    # IO: public-style column vocabulary, mixed sheet titles
     for v, vl in by_v.items():
         fn = f"io_{_slug(v)}.xlsx"
         wb = Workbook(); ws = wb.active; ws.title = rng.choice(["Media Plan", "IO", "Schedule A"])
@@ -151,7 +150,6 @@ def generate(out: Path, seed: int = DEV_SEEDS[0]) -> dict:
                                     citation=f"{fn} '{ws.title}'!R{i}"))
         wb.save(out / "io" / fn)
 
-    # delivery truth
     for ln in lines:
         e = ln["err"]
         if e == "underdelivery":
@@ -176,7 +174,6 @@ def generate(out: Path, seed: int = DEV_SEEDS[0]) -> dict:
         if e == "partial_makegood":
             errors.append({"type": "underdelivery", "key": ln["io_id"]})
 
-    # delivery files: 3 layouts, alias placement names, OCR, makegood rows
     for v, vl in by_v.items():
         layout = rng.choice(["meta_like", "tsv", "pdf_semi"])
         ds = rng.choice(DATE_STYLES)
@@ -223,7 +220,6 @@ def generate(out: Path, seed: int = DEV_SEEDS[0]) -> dict:
             if mg:
                 errors.append({"type": "makegood", "key": rid})
 
-    # invoices: monthly billing for cross-period flights, splits, merges, fee decoys
     for vi, (v, vl) in enumerate(by_v.items()):
         months = [(date(2026, 9, 1), date(2026, 9, 30)), (date(2026, 10, 1), date(2026, 10, 31))] \
             if vl[0]["cross"] else [(date(2026, 10, 1), date(2026, 10, 31))]
@@ -243,7 +239,6 @@ def generate(out: Path, seed: int = DEV_SEEDS[0]) -> dict:
                 cur = rng.choice(["CAD", "EUR", "GBP"])
             if e == "date_mismatch":
                 end = end + timedelta(days=rng.choice([7, 12, 30]))
-            # monthly split
             for mi, (m0, m1) in enumerate(months):
                 s, en = max(ln["start"], m0), min(end, m1) if mi < len(months) - 1 else end
                 frac = 1.0 if len(months) == 1 else ((min(ln["end"], m1) - max(ln["start"], m0)).days + 1) / total_days
@@ -259,7 +254,6 @@ def generate(out: Path, seed: int = DEV_SEEDS[0]) -> dict:
                         nm = _ocr(nm, rng)
                     inv_rows[mi].append(dict(lns=[ln], placement=nm + suf, start=s, end=en, units=uu,
                                              rate=rate, cur=cur, amount=amt))
-        # merge two clean rows into one (sum line), once per vendor sometimes
         for mi, rows in inv_rows.items():
             clean = [r for r in rows if r["lns"][0]["err"] is None and not r["lns"][0]["split"]]
             if not merge_done and len(clean) >= 2 and rng.random() < MERGE_P:
@@ -268,7 +262,7 @@ def generate(out: Path, seed: int = DEV_SEEDS[0]) -> dict:
                 a.update(lns=a["lns"] + b["lns"], placement=f"{a['placement']} & {b['placement']}",
                          units=a["units"] + b["units"], amount=round(a["amount"] + b["amount"], 2))
                 merge_done = True
-            if rng.random() < FEE_P:  # fee decoy: legit non-media line
+            if rng.random() < FEE_P:
                 rows.append(dict(lns=[], placement=rng.choice(["Ad Serving Fee", "Platform Tech Fee", "Creative Production"]),
                                  start=months[mi][0], end=months[mi][1], units=1,
                                  rate=round(rng.uniform(150, 900), 2), cur="USD", amount=0))

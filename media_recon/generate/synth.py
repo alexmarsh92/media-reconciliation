@@ -10,6 +10,7 @@ import json
 import random
 from datetime import date, timedelta
 from pathlib import Path
+from typing import NamedTuple
 
 from openpyxl import Workbook
 from reportlab.lib.pagesizes import letter
@@ -17,26 +18,33 @@ from reportlab.pdfgen import canvas
 
 from ..schema import LineItem
 
-# vendor, delivery format, campaign, rate type, placements
+class Vendor(NamedTuple):
+    vendor: str
+    fmt: str
+    campaign: str
+    rate_type: str
+    placements: list[str]
+
+
 VENDORS = [
-    ("Meta Platforms", "meta_csv", "Spring Launch 2027 Teaser", "CPM",
-     ["Feed Prospecting Mobile", "Stories Retargeting", "Reels Prospecting Video",
-      "Audience Network Display", "Feed Lookalike Desktop"]),
-    ("Google Ads", "google_csv", "Always On Search", "CPC",
-     ["Brand Search Exact", "Nonbrand Search Broad", "Competitor Conquest",
-      "Shopping Smart Campaign", "Performance Max Prospecting"]),
-    ("The Trade Desk", "dsp_csv", "Q3 Brand Awareness", "CPM",
-     ["Open Market Display Desktop", "CTV Premium Video", "Audio Streaming",
-      "Native Contextual Mobile", "Private Marketplace Video"]),
-    ("Amazon Advertising", "dsp_csv", "Q3 Brand Awareness", "CPM",
-     ["Sponsored Display Retargeting", "Fire TV Video", "Twitch Prerolls Video",
-      "Amazon Publisher Services Display"]),
-    ("Hulu Ad Manager", "pub_pdf", "Q3 Brand Awareness", "CPM",
-     ["Pause Ad Premium", "Binge Ad Prime Time", "Standard Midroll Video",
-      "Gateway Go Interactive"]),
-    ("Spotify Advertising", "pub_pdf", "Spring Launch 2027 Teaser", "CPM",
-     ["Audio Everywhere", "Podcast Host Read", "Video Takeover Mobile",
-      "Sponsored Session Video", "Homepage Leaderboard Desktop"]),
+    Vendor("Meta Platforms", "meta_csv", "Spring Launch 2027 Teaser", "CPM",
+           ["Feed Prospecting Mobile", "Stories Retargeting", "Reels Prospecting Video",
+            "Audience Network Display", "Feed Lookalike Desktop"]),
+    Vendor("Google Ads", "google_csv", "Always On Search", "CPC",
+           ["Brand Search Exact", "Nonbrand Search Broad", "Competitor Conquest",
+            "Shopping Smart Campaign", "Performance Max Prospecting"]),
+    Vendor("The Trade Desk", "dsp_csv", "Q3 Brand Awareness", "CPM",
+           ["Open Market Display Desktop", "CTV Premium Video", "Audio Streaming",
+            "Native Contextual Mobile", "Private Marketplace Video"]),
+    Vendor("Amazon Advertising", "dsp_csv", "Q3 Brand Awareness", "CPM",
+           ["Sponsored Display Retargeting", "Fire TV Video", "Twitch Prerolls Video",
+            "Amazon Publisher Services Display"]),
+    Vendor("Hulu Ad Manager", "pub_pdf", "Q3 Brand Awareness", "CPM",
+           ["Pause Ad Premium", "Binge Ad Prime Time", "Standard Midroll Video",
+            "Gateway Go Interactive"]),
+    Vendor("Spotify Advertising", "pub_pdf", "Spring Launch 2027 Teaser", "CPM",
+           ["Audio Everywhere", "Podcast Host Read", "Video Takeover Mobile",
+            "Sponsored Session Video", "Homepage Leaderboard Desktop"]),
 ]
 ABBREV = {"Mobile": "MOB", "Desktop": "DT", "Prospecting": "PROSP", "Retargeting": "RTG",
           "Video": "VID", "Display": "DISP", "Premium": "PREM", "Search": "SRCH"}
@@ -54,7 +62,6 @@ NOISE = {"rng": random.Random(0), "level": 0.0}
 
 
 def _noisy(words: list[str]) -> list[str]:
-    """Optional real-world messiness: drop a word and/or typo a word."""
     rng, lvl = NOISE["rng"], NOISE["level"]
     words = list(words)
     if lvl and len(words) > 2 and rng.random() < lvl:
@@ -97,7 +104,6 @@ def generate(out: Path, seed: int = 7, noise: float = 0.0) -> dict:
         for f in (out / sub).iterdir():
             f.unlink()
 
-    # 1. Contracted IO lines.
     lines = []
     for vi, (vendor, fmt, campaign, rtype, placements) in enumerate(VENDORS):
         io_no = f"IO-2026-{101 + vi}"
@@ -112,7 +118,6 @@ def generate(out: Path, seed: int = 7, noise: float = 0.0) -> dict:
                               placement=p, io_number=io_no, start=start, end=end,
                               units=units, rate=rate, amount=cost(units, rate, rtype)))
 
-    # 2. Plant one error per selected line.
     errors, picks = [], rng.sample(range(len(lines)), sum(PLANT.values()))
     for etype, n in PLANT.items():
         for _ in range(n):
@@ -120,7 +125,6 @@ def generate(out: Path, seed: int = 7, noise: float = 0.0) -> dict:
 
     records, matches = [], {}
 
-    # 3. IO media plans (one XLSX per vendor).
     by_vendor: dict[str, list] = {}
     for ln in lines:
         by_vendor.setdefault(ln["vendor"], []).append(ln)
@@ -142,7 +146,6 @@ def generate(out: Path, seed: int = 7, noise: float = 0.0) -> dict:
                                     ln["units"], ln["amount"], citation=f"{fname} 'Media Plan'!R{i}"))
         wb.save(out / "io" / fname)
 
-    # 4. Delivery (true performance) per line.
     for ln in lines:
         e = ln.get("error")
         factor = rng.uniform(0.70, 0.80) if e == "underdelivery" else rng.uniform(0.98, 1.04)
@@ -162,7 +165,6 @@ def generate(out: Path, seed: int = 7, noise: float = 0.0) -> dict:
             if e == "rate_mismatch":   # a higher rate also means overbilling
                 errors.append({"type": "overbilling", "key": ln["io_id"]})
 
-    # makegoods: extra delivery rows with no IO line
     makegoods = []
     for ln in rng.sample([l for l in lines if not l.get("error")], N_MAKEGOODS):
         mg = dict(ln, placement=f"MG {ln['placement']} Makegood", error="makegood",
@@ -170,7 +172,6 @@ def generate(out: Path, seed: int = 7, noise: float = 0.0) -> dict:
                   spend=0.0, io_id=None)
         makegoods.append(mg)
 
-    # 5. Delivery reports.
     for vendor, vlines in by_vendor.items():
         rows = vlines + [m for m in makegoods if m["vendor"] == vendor]
         fmt = vlines[0]["fmt"]
@@ -190,7 +191,6 @@ def generate(out: Path, seed: int = 7, noise: float = 0.0) -> dict:
             if ln.get("error") == "makegood":
                 errors.append({"type": "makegood", "key": rid})
 
-    # 6. Invoices (one PDF per vendor).
     for vi, (vendor, vlines) in enumerate(by_vendor.items()):
         fname = f"invoice_{slug(vendor)}.pdf"
         inv_rows = []
@@ -239,14 +239,14 @@ def _write_delivery(path: Path, fmt: str, vendor: str, rows: list) -> list[str]:
         return locs
     with path.open("w", newline="") as f:
         w = csv.writer(f)
-        if fmt == "meta_csv":   # Ads Manager export style
+        if fmt == "meta_csv":
             w.writerow(["Campaign name", "Ad set name", "Reporting starts", "Reporting ends",
                         "Impressions", "Link clicks", "Amount spent (USD)"])
             for r in rows:
                 w.writerow([r["campaign"], delivery_name(r["placement"], r["campaign"]), r["start"].isoformat(),
                             r["end"].isoformat(), r["impressions"], r["clicks"], f"{r['spend']:.2f}"])
             return [f"R{i}" for i in range(2, len(rows) + 2)]
-        if fmt == "google_csv":  # Google Ads report style: title + date-range lines, then table
+        if fmt == "google_csv":
             w.writerow(["Ad group report"])
             w.writerow([f"{FLIGHT[0]:%B %-d, %Y} - {FLIGHT[1]:%B %-d, %Y}"])
             w.writerow(["Campaign", "Ad group", "Currency code", "Impr.", "Clicks", "Cost"])
@@ -254,7 +254,6 @@ def _write_delivery(path: Path, fmt: str, vendor: str, rows: list) -> list[str]:
                 w.writerow([r["campaign"], delivery_name(r["placement"], r["campaign"]), "USD",
                             f"{r['impressions']:,}", f"{r['clicks']:,}", f"{r['spend']:,.2f}"])
             return [f"R{i}" for i in range(4, len(rows) + 4)]
-        # dsp_csv: The Trade Desk / Amazon DSP style
         w.writerow(["Advertiser", "Campaign", "Ad Group", "Date Start", "Date End",
                     "Impressions", "Clicks", "Advertiser Cost (USD)"])
         for r in rows:

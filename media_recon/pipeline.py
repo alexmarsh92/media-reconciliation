@@ -19,7 +19,6 @@ def run(data: Path, out: Path, use_llm: bool = False) -> dict:
 
 
 def inputs_fingerprint(data: Path) -> str:
-    """Hash of input file paths, sizes and mtimes; changes only when the inputs change."""
     h = hashlib.sha256()
     for p in sorted(Path(data).rglob("*")):
         if p.is_file():

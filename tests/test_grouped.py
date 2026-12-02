@@ -15,7 +15,6 @@ def test_split_crossperiod_and_merged_lines_reconcile():
     recs = [a, b,
             LineItem("d#1", "delivery", "Snap", "Spring", "story ads retargeting", a.start, a.end, impressions=1_000_000),
             LineItem("d#2", "delivery", "Snap", "Spring", "collection ads conversion", b.start, b.end, impressions=1_000_000),
-            # A billed month-by-month (cross-period), and split in two
             LineItem("i#1", "invoice", "Snap", "Spring", "Story Ads Retargeting (1/2)", date(2026, 9, 15), date(2026, 9, 30),
                      "USD", "IO-1", "", 10.0, 200_000, 2000.0),
             LineItem("i#2", "invoice", "Snap", "Spring", "Story Ads Retargeting (2/2)", date(2026, 9, 15), date(2026, 9, 30),
@@ -27,7 +26,6 @@ def test_split_crossperiod_and_merged_lines_reconcile():
     ms, flat = match(recs)
     assert {flat[x] for x in ("i#1", "i#2", "i#3")} == {"io#A"}
     exc = detect(recs, ms, flat)
-    # B has no own invoice -> missing_invoice is legit; A must reconcile cleanly; fee is not flagged
     assert not [e for e in exc if e.key == "io#A"]
     assert not [e for e in exc if e.key == "i#4"]
     mb = next(m for m in ms if m.io_id == "io#A")

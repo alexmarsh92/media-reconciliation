@@ -9,7 +9,6 @@ import json
 from pathlib import Path
 
 _DEFAULTS = {
-    # grouped matching (one-to-many, many-to-one, cross-period allocation)
     "enable_grouped": True,
     "group_min_score_factor": 0.85,   # extra lines join a group at >= min_score * factor
     "group_date_window_days": 45,     # extra lines must overlap/within this many days of the flight
@@ -20,7 +19,6 @@ _DEFAULTS = {
     "date_tol_days": 0,
     "fee_lines_as_exceptions": False, # non-media fee lines (ad serving, tech, production) are not IO lines
 
-    # vendor entity resolution + optimal assignment (jump plan)
     "vendor_resolve": True,
     "vendor_affinity_min": 0.5,
     "vendor_vote_margin": 0.1,
@@ -97,14 +95,12 @@ def load() -> dict:
     if p.exists():
         raw = json.loads(p.read_text())
         data.update(raw)
-        # nested merges for dict tunables
         for key in ("expand", "vendor_aliases"):
             if key in raw and isinstance(raw[key], dict):
                 merged = dict(_DEFAULTS[key])
                 merged.update(raw[key])
                 data[key] = merged
         if "extra_date_formats" in raw:
-            # union preserving order
             seen, formats = set(), []
             for f in list(_DEFAULTS["extra_date_formats"]) + list(raw["extra_date_formats"]):
                 if f not in seen:
