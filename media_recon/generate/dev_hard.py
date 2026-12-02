@@ -194,7 +194,7 @@ def generate(out: Path, seed: int = DEV_SEEDS[0]) -> dict:
         if layout == "pdf_semi":
             txt = [f"Delivery statement - {rng.choice(vl[0]['aliases'])}", "Generated (synthetic dev)",
                    "Campaign Name ; Placement Name ; Flight Start ; Flight End ; Impressions ; Clicks ; Media Cost"]
-            for ln, nm, im, cl, sp, mg in rows:
+            for ln, nm, im, cl, sp, _mg in rows:
                 txt.append(" ; ".join([ln["campaign"], nm, ln["start"].strftime(ds), ln["end"].strftime(ds),
                                        f"{im:,}", f"{cl:,}", f"{sp:,.2f}"]))
                 locs.append(f"L{len(txt)}")
@@ -205,11 +205,11 @@ def generate(out: Path, seed: int = DEV_SEEDS[0]) -> dict:
                 if layout == "meta_like":
                     w.writerow(["Reporting starts", "Reporting ends", "Campaign name", "Ad set name",
                                 "Impressions", "Link clicks", "Amount spent (USD)"])
-                    for ln, nm, im, cl, sp, mg in rows:
+                    for ln, nm, im, cl, sp, _mg in rows:
                         w.writerow([ln["start"].strftime(ds), ln["end"].strftime(ds), ln["campaign"], nm, im, cl, f"{sp:.2f}"])
                 else:
                     w.writerow(["Campaign Name", "Line Item", "Start Date", "End Date", "Impr", "Clicks", "Spend"])
-                    for ln, nm, im, cl, sp, mg in rows:
+                    for ln, nm, im, cl, sp, _mg in rows:
                         w.writerow([ln["campaign"], nm, ln["start"].strftime(ds), ln["end"].strftime(ds), im, cl, f"{sp:.2f}"])
             locs = [f"R{i}" for i in range(2, len(rows) + 2)]
         for (ln, nm, im, cl, sp, mg), loc in zip(rows, locs):

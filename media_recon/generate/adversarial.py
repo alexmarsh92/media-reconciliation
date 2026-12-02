@@ -25,6 +25,7 @@ from reportlab.pdfgen import canvas
 
 from ..schema import LineItem
 
+
 # Intentionally different vendor set + alias surface from synth.VENDORS
 class Vendor(NamedTuple):
     canonical_io_name: str
