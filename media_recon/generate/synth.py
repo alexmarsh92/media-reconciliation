@@ -17,6 +17,7 @@ from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas
 
 from ..schema import LineItem
+from ..util import cost, slug
 
 
 class Vendor(NamedTuple):
@@ -55,10 +56,6 @@ PLANT = {"overbilling": 3, "underdelivery": 3, "rate_mismatch": 3,
 N_MAKEGOODS = 3
 
 
-def slug(name: str) -> str:
-    return "".join(c if c.isalnum() else "_" for c in name.lower()).strip("_")
-
-
 NOISE = {"rng": random.Random(0), "level": 0.0}
 
 
@@ -88,10 +85,6 @@ def delivery_name(p: str, campaign: str) -> str:
     if key not in _DNAMES:
         _DNAMES[key] = f"{slug(campaign)[:12]}_{'_'.join(_noisy(p.lower().split()))}"
     return _DNAMES[key]
-
-
-def cost(units: float, rate: float, rate_type: str) -> float:
-    return round(units * rate / (1000 if rate_type == "CPM" else 1), 2)
 
 
 def generate(out: Path, seed: int = 7, noise: float = 0.0) -> dict:

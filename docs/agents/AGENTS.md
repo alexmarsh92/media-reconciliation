@@ -4,6 +4,7 @@ Most rules here are enforced by code. Prose is only for the judgment calls at th
 
 | Rule | Enforced by |
 |---|---|
+| One definition per helper: no two top-level functions with the same body (`slug`/`cost` were copied three times) | `tests/test_no_duplicate_helpers.py`; shared code goes in `media_recon/util.py` |
 | Sealed held-out files are never edited; a new sealed set goes in a new dir and the old one moves to `diagnostic/` | `tests/test_guardrails.py::test_sealed_files_match_lock` (hashes in `guardrails.json`) |
 | Every file in a sealed dir has a locked hash | `test_every_sealed_file_is_locked` |
 | Only checkpoint modules read sealed data; tuning scores dev/validation | `test_only_checkpoint_modules_reference_sealed` |
