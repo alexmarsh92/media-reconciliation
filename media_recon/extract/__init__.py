@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ..generate.synth import slug
 from ..schema import LineItem
+from ..util import slug
 from . import deterministic as det
 from . import llm
 

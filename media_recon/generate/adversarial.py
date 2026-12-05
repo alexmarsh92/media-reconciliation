@@ -24,6 +24,7 @@ from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas
 
 from ..schema import LineItem
+from ..util import cost, slug
 
 
 # Intentionally different vendor set + alias surface from synth.VENDORS
@@ -67,14 +68,6 @@ ABBREV = {
 }
 
 OCR_MAP = str.maketrans({"0": "O", "1": "l", "5": "S", "8": "B", "e": "c", "a": "@"})
-
-
-def slug(name: str) -> str:
-    return "".join(c if c.isalnum() else "_" for c in name.lower()).strip("_")
-
-
-def cost(units: float, rate: float, rate_type: str) -> float:
-    return round(units * rate / (1000 if rate_type == "CPM" else 1), 2)
 
 
 def ocr_noise(s: str, rng: random.Random, p: float = 0.35) -> str:

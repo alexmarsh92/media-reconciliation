@@ -27,6 +27,7 @@ from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas
 
 from ..schema import LineItem
+from ..util import cost, slug
 
 DEV_SEEDS = (424201, 424202, 424203, 424204, 424205)
 
@@ -66,14 +67,6 @@ P_ERR = {  # per-line probabilities (independent draws, first hit wins)
     "overbilling": 0.09, "underdelivery": 0.09, "rate_mismatch": 0.07, "missing_invoice": 0.06,
     "currency_mismatch": 0.05, "date_mismatch": 0.06, "partial_makegood": 0.06,
 }
-
-
-def _slug(s: str) -> str:
-    return "".join(c if c.isalnum() else "_" for c in s.lower()).strip("_")
-
-
-def _cost(u, r, rt):
-    return round(u * r / (1000 if rt == "CPM" else 1), 2)
 
 
 def _abbr(p: str, rng) -> str:
@@ -120,7 +113,7 @@ def generate(out: Path, seed: int = DEV_SEEDS[0]) -> dict:
     lines, records, matches, errors = [], [], {}, []
     for vi, (canon, aliases, rt, places) in enumerate(vendors):
         camp = rng.choice(CAMPAIGNS)
-        io_no = f"{_slug(canon)[:4].upper()}-{seed % 1000}-{vi}"
+        io_no = f"{slug(canon)[:4].upper()}-{seed % 1000}-{vi}"
         cross = rng.random() < CROSS_P
         f0 = date(2026, 9, rng.choice([8, 15, 22])) if cross else date(2026, 10, 1)
         f1 = date(2026, 10, rng.choice([20, 31])) if cross else date(2026, 10, 31)
@@ -130,14 +123,14 @@ def generate(out: Path, seed: int = DEV_SEEDS[0]) -> dict:
             err = next((e for e, pr in P_ERR.items() if rng.random() < pr), None)
             lines.append(dict(vendor=canon, aliases=aliases, rt=rt, placement=p, campaign=camp,
                               io=io_no, start=f0, end=f1, units=units, rate=rate,
-                              amount=_cost(units, rate, rt), cross=cross, err=err,
+                              amount=cost(units, rate, rt), cross=cross, err=err,
                               split=rng.random() < SPLIT_P, decoy=rng.random() < 0.15))
     by_v: dict[str, list] = {}
     for ln in lines:
         by_v.setdefault(ln["vendor"], []).append(ln)
 
     for v, vl in by_v.items():
-        fn = f"io_{_slug(v)}.xlsx"
+        fn = f"io_{slug(v)}.xlsx"
         wb = Workbook(); ws = wb.active; ws.title = rng.choice(["Media Plan", "IO", "Schedule A"])
         ws.append(["IO Number", "Vendor Name", "Campaign", "Placement Name", "Flight Start Date",
                    "Flight End Date", "Cost Method", "Rate", "Ordered Units", "Ordered Amount", "Currency Code"])
@@ -165,7 +158,7 @@ def generate(out: Path, seed: int = DEV_SEEDS[0]) -> dict:
             imps = round(ln["units"] * f); clicks = round(imps * ctr); bill = min(imps, ln["units"])
         else:
             clicks = round(ln["units"] * f); imps = round(clicks / ctr); bill = min(clicks, ln["units"])
-        ln.update(imps=imps, clicks=clicks, bill=bill, spend=_cost(bill, ln["rate"], ln["rt"]))
+        ln.update(imps=imps, clicks=clicks, bill=bill, spend=cost(bill, ln["rate"], ln["rt"]))
         if e in ("overbilling", "underdelivery", "rate_mismatch", "missing_invoice",
                  "currency_mismatch", "date_mismatch"):
             errors.append({"type": e, "key": ln["io_id"]})
@@ -189,7 +182,7 @@ def generate(out: Path, seed: int = DEV_SEEDS[0]) -> dict:
                              round(ln["clicks"] * 0.08), 0.0, True))
         rng.shuffle(rows)
         ext = {"meta_like": "csv", "tsv": "tsv", "pdf_semi": "pdf"}[layout]
-        fn = f"delivery_{_slug(v)}.{ext}"
+        fn = f"delivery_{slug(v)}.{ext}"
         locs = []
         if layout == "pdf_semi":
             txt = [f"Delivery statement - {rng.choice(vl[0]['aliases'])}", "Generated (synthetic dev)",
@@ -246,7 +239,7 @@ def generate(out: Path, seed: int = DEV_SEEDS[0]) -> dict:
                 parts = [(0.6, " (1/2)"), (0.4, " (2/2)")] if ln["split"] and e is None else [(1.0, "")]
                 for pf, suf in parts:
                     uu = round(u * pf)
-                    amt = _cost(uu, rate, ln["rt"])
+                    amt = cost(uu, rate, ln["rt"])
                     if ln["decoy"]:
                         amt = round(amt + rng.choice([-0.01, 0.01, 0.02]), 2)
                     nm = _abbr(ln["placement"], rng)
@@ -273,7 +266,7 @@ def generate(out: Path, seed: int = DEV_SEEDS[0]) -> dict:
         for mi, rows in inv_rows.items():
             if not rows:
                 continue
-            fn = f"inv_{_slug(v)}_{months[mi][0]:%Y%m}.pdf"
+            fn = f"inv_{slug(v)}_{months[mi][0]:%Y%m}.pdf"
             ds = rng.choice(INV_DATE_STYLES)
             lay = rng.choice(["supplier", "taxinv", "classic"])
             invno = f"D{seed % 997}-{vi}{mi}"
