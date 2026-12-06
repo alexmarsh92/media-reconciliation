@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 AGENTS = ROOT / "docs/agents/AGENTS.md"
 WORKFLOWS = ROOT / ".github" / "workflows"
 STALE_SHA = "c46db63f343d02bc54422ea88b134197c544b906"
+STALE_FIXTURE = ROOT / "tests/fixtures/agents-stale-ci-c46db63.md"
 
 
 def _tests_pass_row(text):
@@ -71,12 +72,18 @@ def test_documented_ci_matches_workflow():
 
 
 def test_stale_ci_row_at_c46db63_fails():
-    hist = subprocess.run(
-        ["git", "show", f"{STALE_SHA}:docs/agents/AGENTS.md"],
-        cwd=ROOT, capture_output=True, text=True,
-    )
-    if hist.returncode != 0:
-        raise AssertionError("git history for c46db63 is not available")
-    errors = ci_doc_errors(hist.stdout)
+    # Fixture is the file as it stood at c46db63, after the workflow move.
+    # CI checkouts are shallow, so this must not depend on git history.
+    errors = ci_doc_errors(STALE_FIXTURE.read_text())
     assert errors, "expected the post-move AGENTS.md wording to fail this check"
     assert any("ci/github-ci.yml" in e for e in errors), errors
+
+
+def test_stale_ci_fixture_matches_git_history():
+    hist = subprocess.run(
+        ["git", "show", f"{STALE_SHA}:docs/agents/AGENTS.md"],
+        cwd=ROOT, capture_output=True,
+    )
+    if hist.returncode != 0:
+        return  # shallow clone; the wording test still runs against the fixture
+    assert STALE_FIXTURE.read_bytes() == hist.stdout
