@@ -103,15 +103,17 @@ Assumptions (in `media_recon/eval/__init__.py`):
 - Thresholds are fixed (underdelivery below 90%, overbilling tolerance 2%, rate tolerance 0.5%) and not yet adjustable in the UI.
 - The summary is HTML. To get a PDF, use the browser's Print → Save as PDF.
 
-## Why this matters for Gainshare
-- **Finance / client service:** recover overbilling and close the books with accurate accruals, with every
-  number traced back to its source cell or page for audit and vendor disputes.
-- **Measurement / analytics:** clean, reconciled spend and delivery data per placement is the input our
-  measurement work depends on. Wrong spend means wrong ROI.
-- **Commercial:** a concrete, quantified hook ("we found $X at risk in your last month") for mid-size
-  agencies and advertisers. It could be a lead-in service or a product.
-- **Demand test:** run it on a team's synthetic or anonymized month. If people ask "can it read *our*
-  invoices?", that's the signal to invest in real-format extraction.
+## Why it matters
+Monthly media reconciliation is slow when it is done by hand, and the mistakes are expensive.
+This tool cuts that time, flags billing errors before the books close, and leaves an audit trail
+for every number.
+
+- **Time:** it reads the IO, the invoices and the delivery reports, matches the lines, and lists
+  the exceptions, so a person reviews differences instead of re-keying every line.
+- **Billing errors:** overbilling, underdelivery, rate mismatches, missing invoices, and currency
+  or period mistakes are flagged with a dollar amount.
+- **Audit trail:** every match and exception cites its source (IO cell, invoice page, or report
+  row), which is what you need for vendor disputes and month-end close.
 
 ## Project layout
 ```

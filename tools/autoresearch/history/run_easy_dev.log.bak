@@ -20,14 +20,14 @@
 2026-10-16T02:21:26.468882+00:00 checkpoint error: 'flag_precision'
 2026-10-16T02:21:26.469655+00:00 ALERT_STALL: held-out checkpoint failed exp 12: 'flag_precision'
 Traceback (most recent call last):
-  File "/workspace/projects/media-reconciliation/autoresearch/loop.py", line 314, in main
+  File "autoresearch/loop.py", line 314, in main
     entry = {"exp_id": exp_id, **{k: h[k] for k in
                                      ~^^^
 KeyError: 'flag_precision'
 
 2026-10-16T02:21:26.469655+00:00 ALERT_STALL: held-out checkpoint failed exp 12: 'flag_precision'
 Traceback (most recent call last):
-  File "/workspace/projects/media-reconciliation/autoresearch/loop.py", line 314, in main
+  File "autoresearch/loop.py", line 314, in main
     entry = {"exp_id": exp_id, **{k: h[k] for k in
                                      ~^^^
 KeyError: 'flag_precision'
@@ -40,14 +40,14 @@ KeyError: 'flag_precision'
 2026-10-16T02:21:29.272658+00:00 checkpoint error: 'flag_precision'
 2026-10-16T02:21:29.273126+00:00 ALERT_STALL: held-out checkpoint failed exp 15: 'flag_precision'
 Traceback (most recent call last):
-  File "/workspace/projects/media-reconciliation/autoresearch/loop.py", line 314, in main
+  File "autoresearch/loop.py", line 314, in main
     entry = {"exp_id": exp_id, **{k: h[k] for k in
                                      ~^^^
 KeyError: 'flag_precision'
 
 2026-10-16T02:21:29.273126+00:00 ALERT_STALL: held-out checkpoint failed exp 15: 'flag_precision'
 Traceback (most recent call last):
-  File "/workspace/projects/media-reconciliation/autoresearch/loop.py", line 314, in main
+  File "autoresearch/loop.py", line 314, in main
     entry = {"exp_id": exp_id, **{k: h[k] for k in
                                      ~^^^
 KeyError: 'flag_precision'
@@ -62,14 +62,14 @@ KeyError: 'flag_precision'
 2026-10-16T02:21:42.281451+00:00 checkpoint error: 'flag_precision'
 2026-10-16T02:21:42.281837+00:00 ALERT_STALL: held-out checkpoint failed exp 30: 'flag_precision'
 Traceback (most recent call last):
-  File "/workspace/projects/media-reconciliation/autoresearch/loop.py", line 314, in main
+  File "autoresearch/loop.py", line 314, in main
     entry = {"exp_id": exp_id, **{k: h[k] for k in
                                      ~^^^
 KeyError: 'flag_precision'
 
 2026-10-16T02:21:42.281837+00:00 ALERT_STALL: held-out checkpoint failed exp 30: 'flag_precision'
 Traceback (most recent call last):
-  File "/workspace/projects/media-reconciliation/autoresearch/loop.py", line 314, in main
+  File "autoresearch/loop.py", line 314, in main
     entry = {"exp_id": exp_id, **{k: h[k] for k in
                                      ~^^^
 KeyError: 'flag_precision'
